@@ -28,7 +28,7 @@
     {
       "description": "DHI — registre privé, Renovate n'a pas les identifiants du lab.",
       "matchDatasources": ["docker"],
-      "matchPackagePrefixes": ["dhi.io/"],
+      "matchPackageNames": ["dhi.io/**"],
       "enabled": false
     }
   ]

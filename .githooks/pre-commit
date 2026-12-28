@@ -1,0 +1,16 @@
+#!/usr/bin/env sh
+set -eu
+
+# Tools come from devbox.json when they are not on the PATH.
+tool() {
+  name=$1
+  shift
+  if command -v "$name" >/dev/null 2>&1; then "$name" "$@"; else devbox run -- "$name" "$@"; fi
+}
+
+tool gitleaks git --pre-commit --staged --redact --no-banner
+
+# Exit codes 11 to 14 mean findings: the commit stops until each is fixed or ignored inline.
+if git diff --cached --name-only --diff-filter=ACMR -- .github '*action.yml' '*action.yaml' | grep -q .; then
+  tool zizmor --offline --collect=workflows,actions,dependabot .
+fi

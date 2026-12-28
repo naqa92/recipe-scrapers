@@ -1,0 +1,22 @@
+version: "3"
+
+tasks:
+  install:
+    run: once
+    cmds: [npm ci --ignore-scripts]
+    sources: [package.json, package-lock.json]
+    generates: [node_modules/.package-lock.json]
+
+  fixtures:
+    deps: [install]
+    cmds: [npm run fixtures]
+    sources: [scripts/fixtures.ts, scripts/sites.json]
+    generates: [tests/fixtures/**/*.json]
+
+  test:
+    desc: Types, tests, comparison with upstream, portable bundle
+    deps: [install, fixtures]
+    cmds:
+      - npm run typecheck
+      - npm test
+      - npm run check:portable

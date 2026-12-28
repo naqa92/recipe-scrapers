@@ -1,32 +1,50 @@
-# recipe-scrapers (TypeScript)
+# @naqa92/recipe-scrapers
 
-Lecteur de recettes de Stewy : port TypeScript de [hhursev/recipe-scrapers](https://github.com/hhursev/recipe-scrapers) (MIT, commit `3fd942b`), réduit aux sites portés (`scripts/sites.json`) et aux champs dont l'app a besoin. Sert l'import URL de Stewy (D32).
+Reads the recipe of a web page: title, ingredients and their groups, steps and their sections, times, yield, photo, author, site.
 
-- **`src/`** : le lecteur. TypeScript pur, sans API Node (`npm run check:portable`) : il tourne sur l'iPhone, qui lit la page à l'import. Lecteur schema.org générique (JSON-LD + microdata, port d'extruct) + surcharges par site dans `src/sites/`, seulement là où le générique ne rend pas ce qu'attend upstream.
+A TypeScript reader written for the Stewy app, starting from the Python library [hhursev/recipe-scrapers](https://github.com/hhursev/recipe-scrapers) (MIT). It is not a mirror of that library, nor the npm package `recipe-scrapers`, and is affiliated with neither.
 
-```ts
-import { readRecipe } from "recipe-scrapers";
-
-const r = await readRecipe(url, { headers: { "Accept-Language": "fr" } }); // ne lève jamais
-if (r.complete) show(r.recipe); // titre, ingrédients (+ groupes), étapes (+ sections), durées, portions, photo, auteur, site
+```sh
+npm install @naqa92/recipe-scrapers
 ```
 
-## Écarts voulus avec upstream
+```ts
+import { isComplete, readRecipe, scrapeHtml } from "@naqa92/recipe-scrapers";
 
-- Pas de `description` (jamais le texte d'introduction de l'auteur), ni avis, équipement, méthode de cuisson, régimes.
-- `instructionGroups` : étapes regroupées par `HowToSection`, noms de section hors des étapes (upstream les mêle aux étapes).
-- Lecture plus tolérante : un script JSON-LD invalide n'empêche plus de lire les suivants, un `@context` en liste est accepté, un `HowToStep` sans texte est sauté. Upstream abandonnait la page entière dans ces cas.
-- `readRecipe` décode la page selon son charset (Shift_JIS, EUC-KR…), là où `Response.text()` force l'UTF-8.
+const recipe = scrapeHtml(html, url); // a page you already have
+if (isComplete(recipe)) show(recipe);
 
-## Commandes
+const read = await readRecipe(url, { headers: { "Accept-Language": "fr" } }); // never throws
+if (read.complete) show(read.recipe);
+```
 
-| Commande | Rôle |
+Plain ESM without any Node API: it also runs on Hermes, Cloudflare Workers and Convex. The generic reader takes schema.org data (JSON-LD, then microdata); `src/sites/` overrides it only where that is not enough.
+
+## Differences from the Python library
+
+- No `description` (the author's introduction), ratings, equipment, cooking method or diets.
+- `instructionGroups` groups the steps by `HowToSection`, and keeps section names out of the steps.
+- Text stays as the page writes it: an ingredient line is never reordered.
+- More tolerant: a broken JSON-LD script does not hide the next ones, an `@context` list is accepted, a `HowToStep` without text is skipped.
+- `readRecipe` decodes the page with its own charset (Shift_JIS, EUC-KR…).
+
+## Development
+
+Node 26 and [devbox](https://www.jetify.com/devbox); the first `devbox run` turns on the pre-commit hook.
+
+| Command | Role |
 |---|---|
-| `npm run fixtures` | télécharge les fixtures upstream des sites portés dans `tests/fixtures/` (non versionnées) |
-| `npm test` | tests unitaires + parité avec les fixtures upstream |
-| `npx tsx scripts/parity.ts [--host a.com]` | rapport de parité, ou diff détaillé d'un site |
-| `npm run registry` | régénère `src/sites/index.ts` après ajout d'un site ([docs/porting.md](docs/porting.md)) |
+| `devbox run -- task test` | everything the CI checks: types, unit tests, comparison with upstream, portable bundle |
+| `npm run fixtures` | downloads the upstream pages of the ported sites into `tests/fixtures/` (not versioned, not published) |
+| `npx tsx scripts/parity.ts [--host a.com]` | comparison report, or the detail of one site |
+| `npm run registry` | rebuilds `src/sites/index.ts` after adding a site ([docs/porting.md](docs/porting.md)) |
 
-## Licence
+## Releasing
 
-MIT, voir [LICENSE](LICENSE). Le code et les fixtures de test dérivent de recipe-scrapers (© The recipe-scrapers contributors).
+1. Set `version` in `package.json`, push it, then publish a GitHub release tagged `v<version>`.
+2. `publish.yml` tests the tag and stages the package on npm through OIDC: no token exists, and the provenance is attached.
+3. Approve it with 2FA in the *Staged Packages* tab of npmjs.com. Nothing is public before that.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The code derives from recipe-scrapers (© The recipe-scrapers contributors).

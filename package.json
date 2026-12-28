@@ -1,25 +1,40 @@
 {
-  "name": "recipe-scrapers",
-  "version": "0.1.0",
-  "private": true,
-  "description": "Lecteur de recettes schema.org pour Stewy, port TypeScript de hhursev/recipe-scrapers",
+  "name": "@naqa92/recipe-scrapers",
+  "version": "0.2.0",
+  "description": "Recipe page reader (schema.org plus per-site overrides) in portable TypeScript, derived from hhursev/recipe-scrapers",
+  "license": "MIT",
+  "author": "naqa92",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/naqa92/recipe-scrapers.git"
+  },
   "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "fixtures": "tsx scripts/fixtures.ts",
     "registry": "tsx scripts/registry.ts",
-    "check:portable": "tsx scripts/portable.ts"
+    "check:portable": "tsx scripts/portable.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "prepack": "rm -rf dist && npm run build"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
     "domhandler": "^6.0.0",
-    "domutils": "^4.0.0",
-    "entities": "^9.0.0",
-    "htmlparser2": "^12.0.0"
+    "entities": "^9.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",

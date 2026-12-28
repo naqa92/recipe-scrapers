@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["*.md", "docs/**"]
+  pull_request:
+    branches: [main]
+    paths-ignore: ["*.md", "docs/**"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  secrets-scan:
+    permissions:
+      contents: read
+    uses: naqa92/ci-standards/.github/workflows/secrets-scan.yml@f5648bf97dd5ee81191f82f3969b62113f302fd3 # v2.4.0
+
+  test:
+    # Public repository: a fork's code never runs on a self-hosted runner.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          package-manager-cache: false
+      - uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
+        with:
+          devbox-version: "0.23.1"
+          sha256-checksum: f629fa0edd84647f9efc740d21dbc663481878ff1fe905cd845548a632bf8a60
+      - run: devbox run -- task test
+      - run: npm pack --dry-run

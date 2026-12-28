@@ -1,6 +1,6 @@
 # Porter un site depuis recipe-scrapers
 
-Un site n'a un fichier dans `src/sites/` que si le lecteur générique (schema.org) ne rend pas ce qu'attendent les fixtures upstream (commit `3fd942b`). Référence de style : [src/sites/archanaskitchen.com.ts](../src/sites/archanaskitchen.com.ts).
+Un site n'a un fichier dans `src/sites/` que si le lecteur générique (schema.org) ne rend pas ce qu'attendent les fixtures upstream (commit `8160597`). Référence de style : [src/sites/archanaskitchen.com.ts](../src/sites/archanaskitchen.com.ts).
 
 ## Fichier
 
@@ -45,6 +45,6 @@ La chaîne de plugins est appliquée par la classe de base, ne pas la refaire : 
 
 ## Règles
 
-- Traduire fidèlement la classe upstream (`recipe_scrapers/<module>.py` au commit `3fd942b`), méthode par méthode, pour les seuls champs portés qui divergent. Ne pas inventer de sélecteur absent d'upstream.
+- Traduire fidèlement la classe upstream (`recipe_scrapers/<module>.py` au commit `8160597`), méthode par méthode, pour les seuls champs portés qui divergent. Ne pas inventer de sélecteur absent d'upstream.
 - Ne modifier que des fichiers `src/sites/*.ts`. Un écart qui semble venir du cœur (`src/*.ts`) se signale, il ne se corrige pas dans un site.
 - Un écart qu'upstream lui-même ne tient pas (le test Python échoue aussi) se signale et se laisse.

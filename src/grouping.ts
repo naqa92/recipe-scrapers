@@ -31,6 +31,8 @@ const DEFAULT_GROUPINGS: [string[], string[]][] = [
     [".tasty-recipes-ingredients-body p strong", ".tasty-recipes-ingredients h4"],
     [".tasty-recipes-ingredients-body ul li", ".tasty-recipes-ingredients ul li"],
   ],
+  [[".mm-recipes-structured-ingredients__list-heading"], [".mm-recipes-structured-ingredients__list-item"]],
+  [[".mv-create-ingredients h4"], [".mv-create-ingredients li"]],
 ];
 
 export function normalizeFractions(text: string): string {
@@ -53,12 +55,55 @@ export function scoreSentenceSimilarity(first: string, second: string): number {
   return (2 * inter) / (x.size + y.size);
 }
 
-export function bestMatch(test: string, targets: string[]): string {
-  const t = normalizeFractions(test);
-  const scores = targets.map((x) => scoreSentenceSimilarity(t, normalizeFractions(x)));
-  let best = 0;
-  for (let i = 1; i < scores.length; i++) if (scores[i]! > scores[best]!) best = i;
-  return targets[best]!;
+/**
+ * Column given to each row of a square cost matrix, each column once, for the lowest total cost:
+ * Hungarian algorithm with potentials, https://cp-algorithms.com/graph/hungarian-algorithm.html.
+ */
+function assign(cost: number[][]): number[] {
+  const n = cost.length;
+  const u = new Array<number>(n + 1).fill(0);
+  const v = new Array<number>(n + 1).fill(0);
+  /** Row held by each column, from 1; 0 is none. */
+  const rowOf = new Array<number>(n + 1).fill(0);
+  const way = new Array<number>(n + 1).fill(0);
+  for (let i = 1; i <= n; i++) {
+    rowOf[0] = i;
+    let col = 0;
+    const min = new Array<number>(n + 1).fill(Infinity);
+    const used = new Array<boolean>(n + 1).fill(false);
+    do {
+      used[col] = true;
+      const row = rowOf[col]!;
+      let delta = Infinity;
+      let next = 0;
+      for (let j = 1; j <= n; j++) {
+        if (used[j]) continue;
+        const reduced = cost[row - 1]![j - 1]! - u[row]! - v[j]!;
+        if (reduced < min[j]!) {
+          min[j] = reduced;
+          way[j] = col;
+        }
+        if (min[j]! < delta) {
+          delta = min[j]!;
+          next = j;
+        }
+      }
+      for (let j = 0; j <= n; j++) {
+        if (used[j]) {
+          u[rowOf[j]!]! += delta;
+          v[j]! -= delta;
+        } else min[j]! -= delta;
+      }
+      col = next;
+    } while (rowOf[col] !== 0);
+    while (col) {
+      rowOf[col] = rowOf[way[col]!]!;
+      col = way[col]!;
+    }
+  }
+  const columns = new Array<number>(n);
+  for (let j = 1; j <= n; j++) columns[rowOf[j]! - 1] = j - 1;
+  return columns;
 }
 
 export function groupIngredients($: CheerioAPI, ingredients: string[], heading?: string, element?: string): IngredientGroup[] {
@@ -81,17 +126,24 @@ export function groupIngredients($: CheerioAPI, ingredients: string[], heading?:
   if (found.length !== ingredients.length) {
     throw new Error(`Found ${found.length} grouped ingredients but was expecting to find ${ingredients.length}.`);
   }
-  const groups = new Map<string | null, string[]>();
+  const headings: (string | null)[] = [];
+  const texts: string[] = [];
   let current: string | null = null;
   $(`${heading}, ${element}`).each((_, el) => {
-    if ($(el).is(heading!)) {
-      current = normalizeString($(el).text()) || null;
-      if (!groups.has(current)) groups.set(current, []);
-    } else {
-      const text = normalizeString($(el).text());
-      if (!groups.has(current)) groups.set(current, []);
-      groups.get(current)!.push(bestMatch(text, ingredients));
+    const text = normalizeString($(el).text());
+    if ($(el).is(heading!)) current = text || null;
+    else {
+      headings.push(current);
+      texts.push(normalizeFractions(text));
     }
   });
-  return [...groups].filter(([, items]) => items.length).map(([purpose, items]) => ({ purpose, ingredients: items }));
+  // Matched all at once: line by line, two look-alike lines would take the same ingredient and drop the other.
+  const targets = ingredients.map(normalizeFractions);
+  const matches = assign(texts.map((text) => targets.map((target) => 1 - scoreSentenceSimilarity(text, target))));
+  const groups = new Map<string | null, string[]>();
+  matches.forEach((match, i) => {
+    const purpose = headings[i]!;
+    groups.set(purpose, [...(groups.get(purpose) ?? []), ingredients[match]!]);
+  });
+  return [...groups].map(([purpose, items]) => ({ purpose, ingredients: items }));
 }

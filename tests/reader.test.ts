@@ -148,3 +148,51 @@ describe("fallbacks", () => {
     expect(isComplete(r)).toBe(true);
   });
 });
+
+describe("text that must not be lost", () => {
+  const recipe = (fields: string, body = "") => scrapeHtml(page(`{"@context":"https://schema.org","@type":"Recipe","name":"Pain",${fields}}`, body), "https://x.example/pain");
+
+  it("keeps a HowToStep's own text when it also lists tips", () => {
+    const r = recipe(`"recipeInstructions":[{"@type":"HowToStep","text":"Pétrir.","itemListElement":[{"@type":"HowToTip","text":"À la main."}]},{"@type":"HowToStep","text":"Cuire."}]`);
+
+    expect(r.instructions).toEqual(["Pétrir.", "Cuire."]);
+  });
+
+  it("reads the text of a single nested HowToDirection", () => {
+    const r = recipe(`"recipeInstructions":[{"@type":"HowToStep","itemListElement":{"@type":"HowToDirection","text":"Pétrir."}}]`);
+
+    expect(r.instructions).toEqual(["Pétrir."]);
+  });
+
+  it("reads ingredients serialized as an object", () => {
+    const r = recipe(`"recipeIngredient":{"1":"500 g de farine","2":"10 g de sel"}`);
+
+    expect(r.ingredients).toEqual(["500 g de farine", "10 g de sel"]);
+  });
+
+  it("reads a single structured ingredient", () => {
+    const r = recipe(`"recipeIngredient":{"@type":"PropertyValue","value":"500","unitText":"g","name":"farine"}`);
+
+    expect(r.ingredients).toEqual(["500 g farine"]);
+  });
+
+  it.each([
+    ["Dotdash", `<p class="mm-recipes-structured-ingredients__list-heading">Pâte</p><ul><li class="mm-recipes-structured-ingredients__list-item">500 g de farine</li></ul>
+      <p class="mm-recipes-structured-ingredients__list-heading">Dorure</p><ul><li class="mm-recipes-structured-ingredients__list-item">1 œuf</li></ul>`],
+    ["Mediavine Create", `<div class="mv-create-ingredients"><h4>Pâte</h4><ul><li>500 g de farine</li></ul><h4>Dorure</h4><ul><li>1 œuf</li></ul></div>`],
+  ])("groups the ingredients of a %s card", (_, body) => {
+    const r = recipe(`"recipeIngredient":["500 g de farine","1 œuf"]`, body);
+
+    expect(r.ingredientGroups).toEqual([
+      { purpose: "Pâte", ingredients: ["500 g de farine"] },
+      { purpose: "Dorure", ingredients: ["1 œuf"] },
+    ]);
+  });
+
+  it("gives each grouped line its own ingredient when two lines look alike", () => {
+    const card = `<div class="mv-create-ingredients"><h4>Sauce</h4><ul><li>butter, melted and cooled slightly</li><li>1 cup of brown sugar, melted and cooled slightly</li></ul></div>`;
+    const r = recipe(`"recipeIngredient":["butter","1 cup of brown sugar, melted and cooled slightly"]`, card);
+
+    expect(r.ingredientGroups).toEqual([{ purpose: "Sauce", ingredients: ["butter", "1 cup of brown sugar, melted and cooled slightly"] }]);
+  });
+});

@@ -47,6 +47,7 @@ describe("getYields", () => {
     ["Serves 4-6", "6 servings"],
     ["Makes 24 cookies", "24 cookies"],
     ["2 dozen", "2 dozen"],
+    ["4 dozen cookies", "4 dozen"],
     ["12 Tarts", "12 tarts"],
     ["makes 10", "10 items"],
     ["500 g", "500 grams"],

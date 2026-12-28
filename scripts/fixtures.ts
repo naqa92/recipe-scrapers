@@ -4,7 +4,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-export const UPSTREAM_COMMIT = "3fd942babba3bc79472aec267f9cfc3994b85339";
+export const UPSTREAM_COMMIT = "816059700e5af88415f79449201d2c9425103790";
 const sites: { host: string; source: string }[] = JSON.parse(readFileSync("scripts/sites.json", "utf8"));
 const hosts = sites.filter((s) => s.source === "recipe-scrapers").map((s) => s.host);
 

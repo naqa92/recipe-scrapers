@@ -230,6 +230,8 @@ export class SchemaOrg {
 
   ingredients(): string[] {
     let ings: Json = this.data.recipeIngredient || this.data.ingredients || [];
+    // A single structured ingredient, or a list serialized as {"1": "...", "2": "..."}.
+    if (isObject(ings)) ings = "@type" in ings ? [ings] : Object.values(ings);
     if (Array.isArray(ings) && ings.length && Array.isArray(ings[0])) ings = ings.flat(1);
     if (typeof ings === "string") ings = [ings];
     if (!Array.isArray(ings)) return [];
@@ -244,7 +246,7 @@ export class SchemaOrg {
 
   nutrients(): Record<string, string> {
     const n = this.data.nutrition ?? {};
-    if (!isObject(n)) throw new FieldMissing("nutrients");
+    if (!isObject(n)) return {};
     const out: Record<string, string> = {};
     for (const [k, v] of Object.entries(n)) {
       if (!k || !truthy(v) || k.startsWith("@") || k === "type") continue;
@@ -265,7 +267,8 @@ export class SchemaOrg {
       if (truthy(name) && typeof name === "string" && typeof text === "string" && !text.startsWith(name.replace(/\.+$/, ""))) {
         out.push({ text: name, section });
       }
-      if (truthy(step.itemListElement)) step = step.itemListElement;
+      // A single nested item stands in for the step; a list only holds extras (HowToTip), the step keeps its own text.
+      if (isObject(step.itemListElement) && truthy(step.itemListElement)) step = step.itemListElement;
       const t = isObject(step) ? step.text : undefined;
       if (typeof t === "string") out.push({ text: t, section });
       else if (typeof name === "string" && !truthy(text)) out.push({ text: name, section });

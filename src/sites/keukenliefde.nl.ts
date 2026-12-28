@@ -29,7 +29,9 @@ export default class extends Scraper {
   override totalTime(): number | undefined {
     const el = this.$("div.article-meta-item.sp.tijd").first();
     if (!el.length) return undefined;
-    return getMinutes(getText(el));
+    const text = getText(el);
+    const stages = text.includes("+") ? text.split("+").map((stage) => getMinutes(stage)) : [];
+    return stages.length && stages.every((m) => m !== undefined) ? stages.reduce((sum, m) => sum + m, 0) : getMinutes(text);
   }
 
   override yields(): string | undefined {

@@ -252,6 +252,8 @@ export function getYields(element: unknown): string {
     const sg = sgRe.test(lower);
     const pl = plRe.test(lower);
     if (sg || pl) {
+      // "4 dozen cookies" is 4 dozen, not 4 cookies.
+      if (singular === "dozen") return formatCountLabel(matched, singular, plural);
       const len = sg && pl ? Math.max(singular.length, plural.length) : sg ? singular.length : plural.length;
       if (len > bestLen) {
         bestLen = len;

@@ -19,7 +19,7 @@ jobs:
   secrets-scan:
     permissions:
       contents: read
-    uses: naqa92/ci-standards/.github/workflows/secrets-scan.yml@f5648bf97dd5ee81191f82f3969b62113f302fd3 # v2.4.0
+    uses: naqa92/ci-standards/.github/workflows/secrets-scan.yml@b3bfd8ae12d0c3bd0a203de7b00220cab7af6514 # v2.9.0
 
   test:
     # Public repository: a fork's code never runs on a self-hosted runner.
@@ -41,3 +41,10 @@ jobs:
           sha256-checksum: f629fa0edd84647f9efc740d21dbc663481878ff1fe905cd845548a632bf8a60
       - run: devbox run -- task test
       - run: npm pack --dry-run
+
+  # Renovate sees neither a missing Socket scan nor a Warn alert: this job makes them blocking.
+  socket-check:
+    permissions:
+      checks: read
+      pull-requests: read
+    uses: naqa92/ci-standards/.github/workflows/socket-check.yml@b3bfd8ae12d0c3bd0a203de7b00220cab7af6514 # v2.9.0
